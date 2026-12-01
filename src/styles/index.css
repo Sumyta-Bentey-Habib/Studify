@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "./theme.css";
+@import "./animations.css";
+@import "./components.css";
+@plugin "daisyui";
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    color: var(--text-primary);
+    line-height: var(--leading-normal);
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(h1, h2, h3, h4, th) {
+    text-wrap: balance;
+  }
+
+  :where(p, li, blockquote) {
+    text-wrap: pretty;
+  }
+
+  :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+}

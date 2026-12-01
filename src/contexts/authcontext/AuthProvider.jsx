@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -8,91 +8,113 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth } from "../../firebase/firebase.init";
-import Loading from "../../components/Loading";
-import useAxios from "../../hooks/useAxios";
-
-export const AuthContext = createContext(null);
-export const useAuth = () => useContext(AuthContext);
+import Loading from "../../components/common/Loading";
+import apiClient from "../../services/apiClient";
+import { AuthContext } from "./AuthContext";
+import { normalizeRole } from "../../utils/utils";
 
 const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const axios = useAxios();
+  const skipNextAutoProvisionRef = useRef(false);
 
-  const createUser = (email, password) => {
-    setLoading(true);
-    return createUserWithEmailAndPassword(auth, email, password);
+  const syncUserFromBackend = useCallback(async (firebaseUser, allowAutoCreate = true) => {
+    if (!firebaseUser) {
+      setUser(null);
+      return null;
+    }
+
+    const buildUserState = (dbUser = {}) => ({
+      uid: firebaseUser.uid,
+      _id: dbUser?._id || null,
+      email: firebaseUser.email,
+      displayName: firebaseUser.displayName || dbUser?.name || "",
+      photoURL: firebaseUser.photoURL || dbUser?.photoURL || null,
+      role: normalizeRole(dbUser?.role),
+    });
+
+    try {
+      const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
+      const nextUser = buildUserState(res.data);
+      setUser(nextUser);
+      return nextUser;
+    } catch (error) {
+      if (error.response?.status === 404 && allowAutoCreate) {
+        try {
+          await apiClient.post("/users", {
+            name: firebaseUser.displayName || "N/A",
+            email: firebaseUser.email,
+            photoURL: firebaseUser.photoURL || undefined,
+          });
+          const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
+          const nextUser = buildUserState(res.data);
+          setUser(nextUser);
+          return nextUser;
+        } catch {
+          const fallbackUser = buildUserState();
+          setUser(fallbackUser);
+          return fallbackUser;
+        }
+      }
+      const fallbackUser = buildUserState();
+      setUser(fallbackUser);
+      return fallbackUser;
+    }
+  }, []);
+
+  const createUser = async (email, password) => {
+    skipNextAutoProvisionRef.current = true;
+    try {
+      return await createUserWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      skipNextAutoProvisionRef.current = false;
+      throw err;
+    }
   };
 
-  const signInUser = (email, password) => {
-    setLoading(true);
-    return signInWithEmailAndPassword(auth, email, password);
-  };
+  const signInUser = (email, password) =>
+    signInWithEmailAndPassword(auth, email, password);
 
   const googleLogin = () => {
-    setLoading(true);
     const provider = new GoogleAuthProvider();
     return signInWithPopup(auth, provider);
   };
 
+  const refreshUser = useCallback(async () => {
+    skipNextAutoProvisionRef.current = false;
+    if (!auth.currentUser) {
+      setUser(null);
+      return null;
+    }
+    return syncUserFromBackend(auth.currentUser, true);
+  }, [syncUserFromBackend]);
+
   const logout = async () => {
+    skipNextAutoProvisionRef.current = false;
     await signOut(auth);
     setUser(null);
   };
 
   useEffect(() => {
+    let isMounted = true;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!isMounted) return;
       if (currentUser) {
-        try {
-          const res = await axios.get(`/users/${currentUser.email}`);
-          const dbUser = res.data;
-
-          setUser({
-            uid: currentUser.uid,
-            email: currentUser.email,
-            displayName: currentUser.displayName,
-            role: (dbUser.role || "student").toLowerCase().trim(),
-          });
-        } catch (error) {
-          if (error.response?.status === 404) {
-            try {
-              await axios.post("/users", {
-                name: currentUser.displayName || "N/A",
-                email: currentUser.email,
-              });
-              const res = await axios.get(`/users/${currentUser.email}`);
-              const dbUser = res.data;
-              setUser({
-                uid: currentUser.uid,
-                email: currentUser.email,
-                displayName: currentUser.displayName,
-                role: (dbUser.role || "student").toLowerCase().trim(),
-              });
-            } catch {
-              setUser({
-                uid: currentUser.uid,
-                email: currentUser.email,
-                displayName: currentUser.displayName,
-                role: "student",
-              });
-            }
-          } else {
-            setUser({
-              uid: currentUser.uid,
-              email: currentUser.email,
-              displayName: currentUser.displayName,
-              role: "student",
-            });
-          }
-        }
+        const allowAutoCreate = !skipNextAutoProvisionRef.current;
+        await syncUserFromBackend(currentUser, allowAutoCreate);
       } else {
         setUser(null);
       }
-      setLoading(false);
+      if (isMounted) {
+        setLoading(false);
+      }
     });
 
-    return () => unsubscribe();
-  }, [axios]);
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [syncUserFromBackend]);
 
   if (loading) {
     return (
@@ -108,6 +130,7 @@ const AuthProvider = ({ children }) => {
     createUser,
     signInUser,
     googleLogin,
+    refreshUser,
     logout,
   };
 

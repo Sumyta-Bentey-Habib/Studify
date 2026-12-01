@@ -1,11 +1,19 @@
+import React from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../contexts/authcontext/AuthContext";
+import Loading from "../components/common/Loading";
+import { getDashboardPathForRole, normalizeRole } from "../utils/utils";
 
-import { useContext } from "react";
-import { Navigate } from "react-router-dom";
-import { AuthContext } from "../contexts/authcontext/AuthProvider";
-import Loading from "../components/Loading";
+const expandAllowedRoles = (allowed) => {
+  const list = (Array.isArray(allowed) ? allowed : [allowed]).map(normalizeRole);
+  if (list.includes("mentor") && !list.includes("tutor")) list.push("tutor");
+  if (list.includes("tutor") && !list.includes("mentor")) list.push("mentor");
+  return list;
+};
 
-const PrivateRoute = ({ children, requiredRole }) => {
-  const { user, role, loading } = useContext(AuthContext);
+const PrivateRoute = ({ children, requiredRole, allowedRoles }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -15,11 +23,20 @@ const PrivateRoute = ({ children, requiredRole }) => {
     );
   }
 
-  if (user && (!requiredRole || role === requiredRole)) {
-    return children;
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return <Navigate to="/login" replace />;
+  const targetRoles = allowedRoles || requiredRole;
+  if (targetRoles) {
+    const userRole = normalizeRole(user.role);
+    const permitted = expandAllowedRoles(targetRoles);
+    if (!permitted.includes(userRole)) {
+      return <Navigate to={getDashboardPathForRole(userRole)} replace />;
+    }
+  }
+
+  return children;
 };
 
 export default PrivateRoute;

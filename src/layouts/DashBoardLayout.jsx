@@ -1,7 +1,8 @@
 import React, { useEffect } from "react";
 import { Outlet, NavLink } from "react-router-dom";
-import { useAuth } from "../contexts/authcontext/AuthProvider";
-import Logo from "../shared/Logo";
+import { useAuth } from "../contexts/authcontext/AuthContext";
+import Logo from "../components/common/Logo";
+import { normalizeRole } from "../utils/utils";
 import { Home, UserCheck, User, BookOpen, ChevronRight } from "lucide-react";
 
 const roleConfig = {
@@ -37,7 +38,7 @@ const DashboardLayout = () => {
   }, []);
 
   const { user } = useAuth();
-  const role = (user?.role || "student").toLowerCase().trim();
+  const role = normalizeRole(user?.role);
   const config = roleConfig[role] || roleConfig.student;
 
   const initials = user?.displayName

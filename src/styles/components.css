@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Shared Component & Third-Party Styles
+   Keep styling primarily in JSX Tailwind utilities; place only selectors
+   that cannot be cleanly expressed with utilities here.
+   ========================================================================== */
+
+@layer components {
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .skip-link {
+    position: fixed;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: 100;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background-color: var(--palette-ink);
+    color: var(--palette-paper);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow-md);
+  }
+
+  .hero-scrim {
+    background: linear-gradient(
+      to bottom,
+      var(--hero-scrim-top) 0%,
+      var(--hero-scrim-mid) 50%,
+      var(--hero-scrim-bottom) 100%
+    );
+  }
+
+  .hero-title-shadow {
+    text-shadow: 0 2px 24px rgba(32, 34, 31, 0.45);
+  }
+}
