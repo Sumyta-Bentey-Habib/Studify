@@ -1,41 +1,47 @@
 import { createBrowserRouter } from "react-router-dom";
 import HomeLayout from "../layouts/HomeLayout";
-import Home from "../pages/Home";
-import ErrorPage from "../pages/ErrorPage";
-import LogIn from "../pages/LogIn";
-import RegistrationPage from "../pages/RegistrationPage";
-
 import DashboardLayout from "../layouts/DashboardLayout";
+import PrivateRoute from "../routes/PrivateRoute";
 
-import Admin from "../users/admin/Admin";
-import Mentor from "../users/mentor/Mentor";
-import Student from "../users/student/Student";
+// Public pages
+import Home from "../pages/public/Home";
+import About from "../pages/public/About";
+import ContactUs from "../pages/public/ContactUs";
+import ErrorPage from "../pages/public/ErrorPage";
 
-// Admin sub-components
-import ViewAllStudyMaterials from "../users/admin/ViewAllStudyMaterials";
-import ViewAllStudySessions from "../users/admin/ViewAllStudySessions"
-import ViewAllUsers from "../users/admin/ViewAllUsers";
-import AdminUpgradeRequests from "../users/admin/AdminUpgradeRequests";
+// Auth pages
+import LogIn from "../features/auth/pages/LogIn";
+import RegistrationPage from "../features/auth/pages/RegistrationPage";
 
-// Mentor sub-components
-import CreateSession from "../users/mentor/CreateSession";
-import UploadMaterials from "../users/mentor/UploadMaterials";
-import ViewSessions from "../users/mentor/ViewSessions";
+// Shared dashboard & session/payment pages
+import DashboardIndex from "../pages/dashboard/DashboardIndex";
+import ProfilePage from "../pages/dashboard/ProfilePage";
+import SessionDetails from "../features/sessions/pages/SessionDetails";
+import PaymentSuccess from "../features/payments/pages/PaymentSuccess";
 
-// Student sub-components
-import CreateNote from "../users/student/CreateNote";
-import BookedSession from "../users/student/BookedSession";
-import ViewNotes from "../users/student/ViewNotes";
-import ViewMaterials from "../users/student/ViewMaterials";
-import  StudySessionsView from "../users/student/StudySessionsView";
-import StudentMaterials from "../users/student/StudentMaterials";
-import BeTutorRequest from "../users/student/BeTutorRequest";
+// Admin pages
+import Admin from "../features/users/admin/pages/Admin";
+import ViewAllStudyMaterials from "../features/users/admin/pages/ViewAllStudyMaterials";
+import ViewAllStudySessions from "../features/users/admin/pages/ViewAllStudySessions";
+import ViewAllUsers from "../features/users/admin/pages/ViewAllUsers";
+import AdminUpgradeRequests from "../features/users/admin/pages/AdminUpgradeRequests";
 
-import ProfilePage from "../pages/ProfilePage";
-import SessionDetails from "../components/SessionDetails";
-import PaymentSuccess from "../components/PaymentSuccess";
-import About from "../components/About";
-import ContactUs from "../components/ContactUs";
+// Mentor pages
+import Mentor from "../features/users/mentor/pages/Mentor";
+import CreateSession from "../features/users/mentor/pages/CreateSession";
+import UploadMaterials from "../features/users/mentor/pages/UploadMaterials";
+import ViewSessions from "../features/users/mentor/pages/ViewSessions";
+import ViewMentorMaterials from "../features/users/mentor/pages/ViewMentorMaterials";
+
+// Student & Notes pages
+import Student from "../features/users/student/pages/Student";
+import BookedSession from "../features/users/student/pages/BookedSession";
+import ViewMaterials from "../features/users/student/pages/ViewMaterials";
+import StudySessionsView from "../features/users/student/pages/StudySessionsView";
+import StudentMaterials from "../features/users/student/pages/StudentMaterials";
+import BeTutorRequest from "../features/users/student/pages/BeTutorRequest";
+import CreateNote from "../features/notes/pages/CreateNote";
+import ViewNotes from "../features/notes/pages/ViewNotes";
 
 export const router = createBrowserRouter([
   {
@@ -48,16 +54,13 @@ export const router = createBrowserRouter([
         element: <Home />,
       },
       {
-        path:"about",
-        element:<About></About>,
-
+        path: "about",
+        element: <About />,
       },
       {
-        path:"contact",
-        element:<ContactUs></ContactUs>,
-
+        path: "contact",
+        element: <ContactUs />,
       },
-
     ],
   },
   {
@@ -70,45 +73,75 @@ export const router = createBrowserRouter([
   },
   {
     path: "/dashboard",
-    element: <DashboardLayout />,
+    element: (
+      <PrivateRoute>
+        <DashboardLayout />
+      </PrivateRoute>
+    ),
+    errorElement: <ErrorPage />,
     children: [
       {
+        index: true,
+        element: <DashboardIndex />,
+      },
+      {
+        path: "profile",
+        element: <ProfilePage />,
+      },
+      {
         path: "admin",
-        element: <Admin />,
+        element: (
+          <PrivateRoute allowedRoles={["admin"]}>
+            <Admin />
+          </PrivateRoute>
+        ),
         children: [
           { path: "view-study-materials", element: <ViewAllStudyMaterials /> },
           { path: "view-study-sessions", element: <ViewAllStudySessions /> },
           { path: "view-users", element: <ViewAllUsers /> },
-          { path: "upgrade-the-user", element: <AdminUpgradeRequests></AdminUpgradeRequests> },
+          { path: "upgrade-the-user", element: <AdminUpgradeRequests /> },
         ],
       },
       {
         path: "mentor",
-        element: <Mentor />,
+        element: (
+          <PrivateRoute allowedRoles={["tutor", "mentor"]}>
+            <Mentor />
+          </PrivateRoute>
+        ),
         children: [
           { path: "create-session", element: <CreateSession /> },
           { path: "upload-materials", element: <UploadMaterials /> },
           { path: "view-sessions", element: <ViewSessions /> },
+          { path: "view-materials", element: <ViewMentorMaterials /> },
         ],
       },
       {
         path: "student",
-        element: <Student />,
+        element: (
+          <PrivateRoute allowedRoles={["student"]}>
+            <Student />
+          </PrivateRoute>
+        ),
         children: [
           { path: "create-note", element: <CreateNote /> },
           { path: "booked-session", element: <BookedSession /> },
           { path: "view-notes", element: <ViewNotes /> },
-          { path: "view-materials", element:<ViewMaterials></ViewMaterials> },
-          { path: "view-sessions", element:<StudySessionsView></StudySessionsView> },
-          {path: "view-sessions/:id", element: <SessionDetails />},
-          { path: "study-materials", element:<StudentMaterials></StudentMaterials> },
-          { path: "sent-request", element:<BeTutorRequest></BeTutorRequest> },
-         
+          { path: "view-materials", element: <ViewMaterials /> },
+          { path: "view-sessions", element: <StudySessionsView /> },
+          { path: "view-sessions/:id", element: <SessionDetails /> },
+          { path: "study-materials", element: <StudentMaterials /> },
+          { path: "sent-request", element: <BeTutorRequest /> },
         ],
       },
     ],
-    
   },
-  {path:"/dashboard/profile", element:<ProfilePage></ProfilePage>},
-  { path: "payment-success", element: <PaymentSuccess /> },
+  {
+    path: "/payment-success",
+    element: (
+      <PrivateRoute>
+        <PaymentSuccess />
+      </PrivateRoute>
+    ),
+  },
 ]);

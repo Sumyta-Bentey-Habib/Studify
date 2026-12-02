@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Studify Reusable Motion & Keyframes (Reduced-Motion Safe)
+   ========================================================================== */
+
+@keyframes studify-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes studify-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes studify-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.animate-fade-up {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: studify-fade-up var(--duration-slow) var(--ease-editorial) both;
+  }
+}
+
+.animate-fade-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: studify-fade-in var(--duration-base) var(--ease-editorial) both;
+  }
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--palette-paper-subtle) 25%,
+    var(--palette-paper) 50%,
+    var(--palette-paper-subtle) 75%
+  );
+  background-size: 200% 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: studify-shimmer 1.6s linear infinite;
+  }
+}
