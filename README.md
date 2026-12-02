@@ -209,6 +209,7 @@ npm run dev
 | `npm run lint` | Run ESLint across all `.js` and `.jsx` files |
 | `npm run build` | Bundle production assets into `dist/` |
 | `npm run preview` | Preview the production build locally |
+| `npm run deploy` | Build production assets and deploy to Firebase Hosting |
 
 ---
 
@@ -262,5 +263,7 @@ All authenticated requests automatically include `Authorization: Bearer <firebas
 
 ```bash
 npm run build
-firebase deploy
+npx -y firebase-tools@latest deploy --only hosting
+# Or run both together:
+# npm run deploy
 ```
