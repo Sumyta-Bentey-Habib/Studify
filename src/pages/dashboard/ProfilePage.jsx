@@ -1,73 +1,129 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Home, LogOut, Mail, Shield } from "lucide-react";
 import { useAuth } from "../../contexts/authcontext/AuthContext";
+import PageHeader from "../../components/common/PageHeader";
+import Card from "../../components/common/Card";
+import Badge from "../../components/common/Badge";
+import Button from "../../components/common/Button";
+import { getRoleMeta } from "../../utils/dashboardNavigation";
+import { getDashboardPathForRole, normalizeRole } from "../../utils/utils";
 
 const ProfilePage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  
+  const role = normalizeRole(user?.role);
+  const roleMeta = getRoleMeta(role);
+  const dashboardPath = getDashboardPathForRole(role);
+
   const initials = user?.displayName
     ? user.displayName
         .split(" ")
         .map((n) => n[0])
         .join("")
         .toUpperCase()
-    : "U";
+        .slice(0, 2)
+    : user?.email?.[0]?.toUpperCase() || "U";
 
- 
   const handleLogout = async () => {
     try {
       await logout();
       navigate("/");
     } catch (err) {
       console.error("Logout failed:", err);
-    
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div
-        className="
-          max-w-md rounded-xl bg-lavender-50 p-8 shadow-lg text-center
-          text-gray-800 dark:bg-[#4B3B57] dark:text-gray-200
-        "
-      >
-        {/* Avatar */}
-        <div className="relative flex items-center justify-center mx-auto mb-6 text-4xl font-bold text-white bg-purple-300 rounded-full shadow-lg w-28 h-28">
-          {initials}
-          <span className="absolute block w-5 h-5 bg-green-400 border-2 border-white rounded-full bottom-2 right-2 animate-pulse" />
-        </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Account"
+        title="Your Profile"
+        description="View your authenticated Studify account details and workspace access."
+        actions={
+          <Button to={dashboardPath} variant="outline" size="sm">
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back to {roleMeta.label} Dashboard
+          </Button>
+        }
+      />
 
-        {/* User Info */}
-        <h1 className="mb-2 text-3xl font-semibold">{user?.displayName || "User"}</h1>
-        <p className="mb-1 text-sm font-medium text-purple-700 dark:text-purple-300">
-          {user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "Student"}
-        </p>
-        <p
-          className="mb-6 text-sm text-gray-600 truncate dark:text-gray-300"
-          title={user?.email}
-        >
-          {user?.email || "No email provided"}
-        </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="p-6 sm:p-8 lg:col-span-7">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={user.displayName || "Profile avatar"}
+                className="h-20 w-20 rounded-full object-cover border border-ink/15"
+              />
+            ) : (
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-terracotta font-serif text-3xl text-white">
+                {initials}
+              </div>
+            )}
 
-        {/* Buttons */}
-        <div className="flex flex-col gap-3">
-          <button
-            onClick={handleLogout}
-            className="w-full px-6 py-3 font-semibold text-white transition duration-300 bg-purple-600 rounded-full shadow hover:bg-purple-700"
-          >
-            Logout
-          </button>
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-serif text-2xl text-ink truncate">
+                  {user?.displayName || "Studify Member"}
+                </h2>
+                <Badge tone={roleMeta.badgeTone}>{roleMeta.label}</Badge>
+              </div>
+              <p className="inline-flex items-center gap-2 text-sm text-ink-muted break-all">
+                <Mail size={15} className="shrink-0 text-terracotta" aria-hidden="true" />
+                <span>{user?.email || "No email provided"}</span>
+              </p>
+            </div>
+          </div>
 
-          <Link
-            to="/"
-            className="inline-block w-full px-6 py-3 font-semibold text-center text-purple-700 bg-purple-100 rounded-full hover:bg-purple-200"
-          >
-            Return Home
-          </Link>
-        </div>
+          <dl className="mt-8 grid grid-cols-1 gap-4 border-t border-ink/10 pt-6 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                Assigned Role
+              </dt>
+              <dd className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-ink">
+                <Shield size={15} className="text-sage-strong" aria-hidden="true" />
+                {roleMeta.label}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                Authentication
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-ink">
+                Firebase Account Session
+              </dd>
+            </div>
+          </dl>
+        </Card>
+
+        <Card className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 bg-paper-subtle/45">
+          <div>
+            <h3 className="font-serif text-xl text-ink">Account Actions</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Return to the public Studify website or sign out of your current session.
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-3">
+            <Button to="/" variant="outline" size="md" className="w-full">
+              <Home size={15} aria-hidden="true" />
+              Return Home
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={handleLogout}
+              className="w-full"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              Log out
+            </Button>
+          </div>
+        </Card>
       </div>
     </div>
   );

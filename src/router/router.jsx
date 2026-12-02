@@ -31,6 +31,7 @@ import Mentor from "../features/users/mentor/pages/Mentor";
 import CreateSession from "../features/users/mentor/pages/CreateSession";
 import UploadMaterials from "../features/users/mentor/pages/UploadMaterials";
 import ViewSessions from "../features/users/mentor/pages/ViewSessions";
+import ViewMentorMaterials from "../features/users/mentor/pages/ViewMentorMaterials";
 
 // Student & Notes pages
 import Student from "../features/users/student/pages/Student";
@@ -112,6 +113,7 @@ export const router = createBrowserRouter([
           { path: "create-session", element: <CreateSession /> },
           { path: "upload-materials", element: <UploadMaterials /> },
           { path: "view-sessions", element: <ViewSessions /> },
+          { path: "view-materials", element: <ViewMentorMaterials /> },
         ],
       },
       {

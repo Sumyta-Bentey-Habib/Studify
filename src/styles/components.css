@@ -44,4 +44,13 @@
   .hero-title-shadow {
     text-shadow: 0 2px 24px rgba(32, 34, 31, 0.45);
   }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
 }

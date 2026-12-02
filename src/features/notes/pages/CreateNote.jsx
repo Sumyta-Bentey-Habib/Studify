@@ -1,38 +1,46 @@
-import React, { useState } from 'react';
-import useAxios from '../../../hooks/useAxios';
-import { useAuth } from '../../../contexts/authcontext/AuthContext';
-import { uploadImageToImgBB } from '../../../utils/utils';
+import React, { useState } from "react";
+import { ImagePlus, Save } from "lucide-react";
+import useAxios from "../../../hooks/useAxios";
+import { useAuth } from "../../../contexts/authcontext/AuthContext";
+import { uploadImageToImgBB } from "../../../utils/utils";
+import PageHeader from "../../../components/common/PageHeader";
+import Card from "../../../components/common/Card";
+import Input from "../../../components/common/Input";
+import Textarea from "../../../components/common/Textarea";
+import Button from "../../../components/common/Button";
 
 const CreateNote = () => {
   const axios = useAxios();
   const { user } = useAuth();
 
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [imageUrl, setImageUrl] = useState('');
-  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [feedback, setFeedback] = useState({ type: "", text: "" });
 
   const handleImageChange = (e) => {
-    setSelectedImage(e.target.files[0]);
+    setSelectedImage(e.target.files?.[0] || null);
+    setFeedback({ type: "", text: "" });
   };
 
   const handleImageUpload = async () => {
     if (!selectedImage) {
-      setMessage('Please select an image to upload.');
+      setFeedback({ type: "error", text: "Please select an image to upload first." });
       return;
     }
 
     setUploading(true);
-    setMessage('');
+    setFeedback({ type: "", text: "" });
     try {
       const url = await uploadImageToImgBB(selectedImage);
       setImageUrl(url);
-      setMessage('Image uploaded successfully!');
+      setFeedback({ type: "success", text: "Image uploaded and attached to this note." });
     } catch (error) {
-      console.error('Image upload failed:', error);
-      setMessage('Failed to upload image.');
+      console.error("Image upload failed:", error);
+      setFeedback({ type: "error", text: error.message || "Failed to upload image." });
     } finally {
       setUploading(false);
     }
@@ -42,109 +50,139 @@ const CreateNote = () => {
     e.preventDefault();
 
     if (!user?.email) {
-      setMessage('You must be logged in to create a note.');
+      setFeedback({ type: "error", text: "You must be logged in to create a note." });
       return;
     }
 
     if (!title.trim() || !content.trim()) {
-      setMessage('Title and content are required.');
+      setFeedback({ type: "error", text: "Title and content are required." });
       return;
     }
 
+    setSaving(true);
+    setFeedback({ type: "", text: "" });
     try {
       const payload = {
         userEmail: user.email,
         title: title.trim(),
         content: content.trim(),
-        imageUrl, // include image URL if uploaded
+        imageUrl,
         createdAt: new Date(),
       };
 
-      const response = await axios.post('/notes', payload);
+      const response = await axios.post("/notes", payload);
 
       if (response.data.insertedId) {
-        setMessage('Note created successfully!');
-        setTitle('');
-        setContent('');
+        setFeedback({ type: "success", text: "Note created successfully!" });
+        setTitle("");
+        setContent("");
         setSelectedImage(null);
-        setImageUrl('');
+        setImageUrl("");
       } else {
-        setMessage('Failed to create note.');
+        setFeedback({ type: "error", text: "Failed to create note." });
       }
     } catch (error) {
-      console.error('Error creating note:', error);
-      setMessage('Error creating note.');
+      console.error("Error creating note:", error);
+      setFeedback({ type: "error", text: "Error creating note. Please try again." });
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-md p-4 mx-auto">
-      <h2 className="mb-4 text-xl font-bold">Create Note</h2>
+    <div className="space-y-6 max-w-2xl">
+      <PageHeader
+        eyebrow="Personal Notebook"
+        title="Create Note"
+        description="Write private study notes and optionally attach a reference image."
+        actions={
+          <Button to="/dashboard/student/view-notes" variant="outline" size="sm">
+            View My Notes
+          </Button>
+        }
+      />
 
-      {message && (
-        <p className={`mb-4 ${message.includes('success') ? 'text-green-600' : 'text-red-600'}`}>
-          {message}
-        </p>
-      )}
+      <Card className="p-6 sm:p-8">
+        {feedback.text && (
+          <div
+            role={feedback.type === "error" ? "alert" : "status"}
+            className={`mb-6 rounded-lg border px-4 py-3 text-sm font-medium ${
+              feedback.type === "success"
+                ? "border-sage-strong/35 bg-sage/45 text-ink"
+                : "border-terracotta/30 bg-terracotta-soft text-terracotta-hover"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="title" className="block mb-1 font-semibold">
-            Title
-          </label>
-          <input
-            id="title"
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <Input
+            label="Note Title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 border rounded"
-            placeholder="Enter note title"
+            placeholder="e.g. Organic Chemistry Mechanisms"
             required
           />
-        </div>
 
-        <div>
-          <label htmlFor="content" className="block mb-1 font-semibold">
-            Content
-          </label>
-          <textarea
-            id="content"
+          <Textarea
+            label="Content"
+            rows={6}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full px-3 py-2 border rounded"
-            rows={5}
-            placeholder="Write your note here..."
+            placeholder="Write your summary, key definitions, or questions..."
             required
           />
-        </div>
 
-        {/* Image Upload */}
-        <div>
-          <label className="block mb-1 font-semibold">Upload Image (optional):</label>
-          <input type="file" accept="image/*" onChange={handleImageChange} />
-          <button
-            type="button"
-            onClick={handleImageUpload}
-            disabled={uploading}
-            className="px-4 py-2 mt-2 text-white bg-purple-600 rounded hover:bg-purple-700 disabled:opacity-50"
-          >
-            {uploading ? 'Uploading...' : 'Upload Image'}
-          </button>
-          {imageUrl && (
-            <div className="mt-2">
-              <p className="text-green-600">Image uploaded successfully!</p>
-              <img src={imageUrl} alt="Uploaded" className="mt-2 rounded max-h-40" />
+          <div className="rounded-xl border border-ink/10 bg-paper p-4 space-y-3">
+            <label
+              htmlFor="note-image-file"
+              className="block text-sm font-medium text-ink"
+            >
+              Attach Image{" "}
+              <span className="text-xs font-normal text-ink-subtle">(optional)</span>
+            </label>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <input
+                id="note-image-file"
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="block w-full text-sm text-ink-muted file:mr-3 file:rounded-full file:border file:border-ink/20 file:bg-white file:px-4 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-paper-subtle cursor-pointer"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploading || !selectedImage}
+                onClick={handleImageUpload}
+                className="shrink-0"
+              >
+                <ImagePlus size={14} aria-hidden="true" />
+                {uploading ? "Uploading..." : "Upload Image"}
+              </Button>
             </div>
-          )}
-        </div>
 
-        <button
-          type="submit"
-          className="px-4 py-2 text-white bg-purple-600 rounded hover:bg-purple-700"
-        >
-          Save Note
-        </button>
-      </form>
+            {imageUrl && (
+              <div className="pt-2">
+                <img
+                  src={imageUrl}
+                  alt="Uploaded note attachment"
+                  className="max-h-48 rounded-lg border border-ink/10 object-contain bg-white"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="pt-2">
+            <Button type="submit" variant="primary" size="lg" disabled={saving}>
+              <Save size={16} aria-hidden="true" />
+              {saving ? "Saving Note..." : "Save Note"}
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 };

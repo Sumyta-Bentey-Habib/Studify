@@ -1,9 +1,14 @@
-import React, { useContext, useState } from "react";
-import { AuthContext } from "../../../../contexts/authcontext/AuthContext";
+import React, { useState } from "react";
+import { CheckCircle2, Send } from "lucide-react";
+import { useAuth } from "../../../../contexts/authcontext/AuthContext";
 import useAxios from "../../../../hooks/useAxios";
+import PageHeader from "../../../../components/common/PageHeader";
+import Card from "../../../../components/common/Card";
+import Textarea from "../../../../components/common/Textarea";
+import Button from "../../../../components/common/Button";
 
 const BeTutorRequest = () => {
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   const axios = useAxios();
 
   const [message, setMessage] = useState("");
@@ -11,11 +16,13 @@ const BeTutorRequest = () => {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleSendRequest = async () => {
+  const handleSendRequest = async (event) => {
+    event.preventDefault();
     if (!user || !user.email) {
       setError("You must be logged in to send a request.");
       return;
     }
+
     setLoading(true);
     setError(null);
 
@@ -33,32 +40,54 @@ const BeTutorRequest = () => {
     }
   };
 
-  if (success) {
-    return (
-      <div className="p-4 text-green-700 bg-green-100 border border-green-400 rounded">
-        Your request to become a tutor has been sent. The admin will review it soon.
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-md p-4 bg-white border border-purple-300 rounded shadow">
-      <h3 className="mb-4 text-lg font-semibold text-purple-800">Be a Tutor</h3>
-      <textarea
-        className="w-full p-2 mb-3 border border-purple-400 rounded resize-none"
-        rows={4}
-        placeholder="Write a message to the admin (optional)..."
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
+    <div className="space-y-6 max-w-2xl">
+      <PageHeader
+        eyebrow="Role Upgrade"
+        title="Become a Mentor"
+        description="Apply to host study sessions and share curated materials. Administrators review incoming requests."
       />
-      {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
-      <button
-        disabled={loading}
-        onClick={handleSendRequest}
-        className="px-4 py-2 text-white bg-purple-600 rounded hover:bg-purple-700 disabled:opacity-50"
-      >
-        {loading ? "Sending..." : "Send Request"}
-      </button>
+
+      {success ? (
+        <Card className="border-sage-strong/40 bg-sage/35 p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <CheckCircle2 size={24} className="mt-0.5 shrink-0 text-sage-strong" aria-hidden="true" />
+            <div>
+              <h2 className="font-serif text-2xl text-ink">Upgrade Request Submitted</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                Your request to become a tutor has been sent. Our admin team will review your application and update your account status accordingly.
+              </p>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <Card className="p-6 sm:p-8">
+          <form onSubmit={handleSendRequest} className="space-y-5">
+            <Textarea
+              label="Why would you like to mentor on Studify?"
+              hint="Share the subjects you plan to teach or a brief note for the review team (optional)."
+              rows={5}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Write a message to the admin..."
+            />
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-terracotta/30 bg-terracotta-soft px-4 py-3 text-sm font-medium text-terracotta-hover"
+              >
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" variant="primary" size="lg" disabled={loading}>
+              <Send size={15} aria-hidden="true" />
+              {loading ? "Sending Request..." : "Send Upgrade Request"}
+            </Button>
+          </form>
+        </Card>
+      )}
     </div>
   );
 };
