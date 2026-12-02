@@ -4,7 +4,7 @@
 
 **A collaborative, editorial learning platform connecting students, mentors, and administrators.**
 
-[Live Demo](https://studify-749d1.web.app/) · [Features by Role](#-role-explorer-click-to-expand) · [Architecture](#-architecture--routes) · [Quick Start](#-quick-start) · [Environment Setup](#-environment-variables)
+[Live Demo]([https://studify-749d1.web.app/](https://studify-study.vercel.app/)) · [Features by Role](#-role-explorer-click-to-expand) · [Architecture](#-architecture--routes) · [Quick Start](#-quick-start) · [Environment Setup](#-environment-variables)
 
 ![React](https://img.shields.io/badge/React-19.1-20221F?style=flat-square&logo=react&logoColor=F6F4EF)
 ![Vite](https://img.shields.io/badge/Vite-7.0-D85C45?style=flat-square&logo=vite&logoColor=FFFFFF)
@@ -261,9 +261,3 @@ All authenticated requests automatically include `Authorization: Bearer <firebas
 - **Authorization:** Frontend route guards (`PrivateRoute`) improve UX, while final permission checks for administrative mutations and user data must be enforced by the backend API using verified Firebase ID tokens.
 - **Firebase Hosting:** Configured in [firebase.json](file:///Users/sumytabenteyhabib/Developer/Studify/firebase.json) and [.firebaserc](file:///Users/sumytabenteyhabib/Developer/Studify/.firebaserc) to serve `dist/` with SPA rewrites:
 
-```bash
-npm run build
-npx -y firebase-tools@latest deploy --only hosting
-# Or run both together:
-# npm run deploy
-```
