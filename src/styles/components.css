@@ -1,9 +1,3 @@
-/* ==========================================================================
-   Shared Component & Third-Party Styles
-   Keep styling primarily in JSX Tailwind utilities; place only selectors
-   that cannot be cleanly expressed with utilities here.
-   ========================================================================== */
-
 @layer components {
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;
