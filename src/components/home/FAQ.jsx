@@ -1,93 +1,115 @@
-"use client";
+import React, { useId, useState } from "react";
+import { Plus, Minus, ArrowUpRight } from "lucide-react";
+import Container from "../common/Container";
+import SectionHeading from "../common/SectionHeading";
+import Button from "../common/Button";
 
-import React, { useState } from "react";
-
-const faqs = [
+const FAQS = [
   {
     question: "How do I book a session?",
-    answer: "After logging in, browse available sessions and click 'Book'. Your booked sessions will appear under 'My Booked Sessions'.",
+    answer:
+      "After logging in, browse available sessions and click 'Book' or open session details. Your booked sessions appear under 'Booked Sessions' in your student dashboard.",
   },
   {
     question: "Can I save study materials?",
-    answer: "Yes! You can save any material you find useful by clicking the 'Save Material' button. These materials are saved only for your account.",
+    answer:
+      "Yes. You can save any uploaded study material to your personal library by clicking 'Save Material'. Saved materials stay linked to your account.",
   },
   {
     question: "Are my notes private?",
-    answer: "Absolutely. Your notes are linked to your account and only you can view, edit, or delete them.",
+    answer:
+      "Absolutely. Your notes are tied to your authenticated account so only you can view and delete them.",
   },
   {
     question: "How do I become a mentor?",
-    answer: "You can submit an upgrade request from your profile. Our admin team will review and approve or reject your request.",
+    answer:
+      "From your student dashboard, open 'Become a Tutor' and submit an upgrade request. Our admin team reviews and approves or declines requests.",
   },
   {
     question: "Is my data secure?",
-    answer: "Yes, all actions require authentication with Firebase JWT. Your data is accessible only when you are logged in.",
+    answer:
+      "Yes. Authenticated actions use Firebase ID tokens verified alongside your account session.",
   },
 ];
 
 const FAQ = () => {
-  const [openIndex, setOpenIndex] = useState(null);
+  const [openIndex, setOpenIndex] = useState(0);
+  const baseId = useId();
 
   const toggleIndex = (index) => {
-    setOpenIndex(openIndex === index ? null : index);
+    setOpenIndex((prev) => (prev === index ? null : index));
   };
 
   return (
-    <section className="py-20 bg-white">
-      <div className="max-w-3xl mx-auto px-6">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <span className="inline-block rounded-full bg-indigo-50 px-4 py-1.5 text-sm font-semibold text-indigo-600 ring-1 ring-indigo-100 mb-4">
-            💡 Got Questions?
-          </span>
-          <h2 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
-            Frequently Asked{" "}
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent">
-              Questions
-            </span>
-          </h2>
-          <p className="mt-4 text-slate-500">
-            Everything you need to know about Studify. Can't find the answer? Reach out to us.
-          </p>
-        </div>
+    <section id="faq" className="border-b border-ink/10 bg-paper py-20 sm:py-28">
+      <Container>
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-4">
+            <SectionHeading
+              eyebrow="FAQ"
+              title="Common questions, clearly answered"
+              description="Everything you need to know about sessions, materials, private notes, and mentor upgrades."
+            />
 
-        {/* Accordion */}
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <div
-              key={idx}
-              className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
-                openIndex === idx
-                  ? "border-indigo-200 bg-indigo-50 shadow-sm"
-                  : "border-slate-100 bg-white hover:border-indigo-100"
-              }`}
-            >
-              <button
-                className="w-full flex items-center justify-between px-6 py-5 text-left"
-                onClick={() => toggleIndex(idx)}
-              >
-                <span className={`text-base font-semibold transition-colors ${openIndex === idx ? "text-indigo-700" : "text-slate-800"}`}>
-                  {faq.question}
-                </span>
-                <span
-                  className={`ml-4 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all duration-300 ${
-                    openIndex === idx
-                      ? "bg-indigo-600 text-white rotate-45"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  +
-                </span>
-              </button>
-              {openIndex === idx && (
-                <p className="px-6 pb-5 text-sm leading-relaxed text-slate-600">
-                  {faq.answer}
-                </p>
-              )}
+            <div className="mt-8">
+              <Button to="/contact" variant="outline" size="md">
+                Ask a Question
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Button>
             </div>
-          ))}
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="divide-y divide-ink/12 border-y border-ink/12">
+              {FAQS.map((faq, idx) => {
+                const isOpen = openIndex === idx;
+                const buttonId = `${baseId}-btn-${idx}`;
+                const panelId = `${baseId}-panel-${idx}`;
+
+                return (
+                  <div key={faq.question} className="py-1">
+                    <h3>
+                      <button
+                        id={buttonId}
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => toggleIndex(idx)}
+                        className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-terracotta-hover cursor-pointer"
+                      >
+                        <span className="font-serif text-xl text-ink sm:text-2xl">
+                          {faq.question}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            isOpen
+                              ? "border-terracotta bg-terracotta text-white"
+                              : "border-ink/20 bg-white text-ink"
+                          }`}
+                        >
+                          {isOpen ? <Minus size={15} /> : <Plus size={15} />}
+                        </span>
+                      </button>
+                    </h3>
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      hidden={!isOpen}
+                      className="pb-6 pr-12"
+                    >
+                      <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 };

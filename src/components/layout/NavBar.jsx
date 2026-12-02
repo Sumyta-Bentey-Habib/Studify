@@ -1,99 +1,306 @@
-import React, { useContext } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, ArrowUpRight, LogOut } from "lucide-react";
 import Logo from "../common/Logo";
-import { AuthContext } from "../../contexts/authcontext/AuthContext";
+import Button from "../common/Button";
+import { useAuth } from "../../contexts/authcontext/AuthContext";
+import { getDashboardPathForRole } from "../../utils/utils";
+
+const PUBLIC_LINKS = [
+  { to: "/", label: "Home", end: true },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
+];
 
 const NavBar = () => {
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const drawerRef = useRef(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 36);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (!dialog) return;
+    if (mobileOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!mobileOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  const overDarkHero = isHome && !isScrolled;
+  const dashboardPath = getDashboardPathForRole(user?.role);
 
   const handleLogout = async () => {
+    setMobileOpen(false);
     await logout();
     navigate("/");
   };
 
-  const linkClass = ({ isActive }) =>
-    `text-sm font-medium transition-colors ${
-      isActive ? "text-indigo-600" : "text-slate-600 hover:text-indigo-600"
+  const navLinkClass = ({ isActive }) => {
+    const base =
+      "relative py-1.5 text-sm font-medium transition-colors duration-200 whitespace-nowrap";
+    if (overDarkHero) {
+      return `${base} ${
+        isActive
+          ? "text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-sand"
+          : "text-paper/85 hover:text-white"
+      }`;
+    }
+    return `${base} ${
+      isActive
+        ? "text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-terracotta"
+        : "text-ink-muted hover:text-ink"
     }`;
+  };
 
-  const navItems = (
-    <>
-      <li><NavLink to="/" className={linkClass}>Home</NavLink></li>
-      <li><NavLink to="/about" className={linkClass}>About</NavLink></li>
-      {user && (
-        <li><NavLink to="/dashboard" className={linkClass}>Dashboard</NavLink></li>
-      )}
-      <li><NavLink to="/contact" className={linkClass}>Contact Us</NavLink></li>
-    </>
-  );
+  const initials = user?.displayName
+    ? user.displayName
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "U";
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-
-        {/* Logo */}
-        <NavLink to="/" className="flex items-center">
-          <Logo />
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+        overDarkHero
+          ? "bg-gradient-to-b from-ink/75 via-ink/40 to-transparent text-paper"
+          : "bg-paper/95 backdrop-blur-md border-b border-ink/10 text-ink shadow-xs"
+      }`}
+    >
+      <div className="mx-auto flex h-[72px] w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+        <NavLink
+          to="/"
+          className="inline-flex items-center rounded-md focus-visible:outline-offset-4"
+          aria-label="Studify Home"
+        >
+          <Logo tone={overDarkHero ? "light" : "dark"} />
         </NavLink>
 
-        {/* Desktop nav links */}
-        <ul className="hidden lg:flex items-center gap-8 list-none m-0 p-0">
-          {navItems}
-        </ul>
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-8">
+          <ul className="flex items-center gap-8 list-none m-0 p-0">
+            {PUBLIC_LINKS.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} end={item.end} className={navLinkClass}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+            {user && (
+              <li>
+                <NavLink to={dashboardPath} className={navLinkClass}>
+                  Dashboard
+                </NavLink>
+              </li>
+            )}
+          </ul>
+        </nav>
 
-        {/* CTA / User area */}
         <div className="flex items-center gap-3">
           {user ? (
-            <>
-              {user.photoURL && (
-                <img
-                  alt="User"
-                  src={user.photoURL}
-                  className="h-9 w-9 rounded-full object-cover ring-2 ring-indigo-100"
-                />
-              )}
-              <button
-                onClick={handleLogout}
-                className="rounded-full border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-indigo-500 hover:text-indigo-600"
+            <div className="hidden sm:flex items-center gap-3">
+              <NavLink
+                to="/dashboard/profile"
+                className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  overDarkHero
+                    ? "border-paper/30 bg-white/10 text-paper hover:bg-white/20"
+                    : "border-ink/15 bg-white text-ink hover:border-ink/35"
+                }`}
               >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || "User avatar"}
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-terracotta text-[11px] font-semibold text-white">
+                    {initials}
+                  </span>
+                )}
+                <span className="max-w-[110px] truncate">
+                  {user.displayName || "Account"}
+                </span>
+              </NavLink>
+              <Button
+                variant={overDarkHero ? "outline-light" : "outline"}
+                size="sm"
+                onClick={handleLogout}
+              >
+                <LogOut size={14} aria-hidden="true" />
                 Log out
-              </button>
-            </>
+              </Button>
+            </div>
           ) : (
-            <>
+            <div className="hidden sm:flex items-center gap-3">
               <NavLink
                 to="/login"
-                className="hidden sm:inline-block rounded-full border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-indigo-500 hover:text-indigo-600"
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  overDarkHero
+                    ? "text-paper/90 hover:text-white hover:bg-white/10"
+                    : "text-ink-muted hover:text-ink hover:bg-ink/5"
+                }`}
               >
                 Log in
               </NavLink>
-              <NavLink
-                to="/register"
-                className="rounded-full bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700"
-              >
+              <Button to="/register" variant="primary" size="sm">
                 Get Started
-              </NavLink>
-            </>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Button>
+            </div>
           )}
 
-          {/* Mobile hamburger */}
-          <div className="relative lg:hidden">
-            <div className="dropdown">
-              <div tabIndex={0} role="button" className="btn btn-ghost btn-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h8m-8 6h16" />
-                </svg>
-              </div>
-              <ul tabIndex={0} className="dropdown-content menu menu-sm mt-3 p-2 shadow bg-white rounded-box w-52 z-50 ring-1 ring-slate-100 space-y-1">
-                {navItems}
-              </ul>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border lg:hidden transition-colors ${
+              overDarkHero
+                ? "border-paper/35 bg-white/10 text-paper hover:bg-white/20"
+                : "border-ink/15 bg-white text-ink hover:bg-ink/5"
+            }`}
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <dialog
+        ref={drawerRef}
+        id="mobile-nav-drawer"
+        aria-label="Mobile navigation"
+        onCancel={(event) => {
+          event.preventDefault();
+          setMobileOpen(false);
+        }}
+        onClick={(event) => {
+          if (event.target === drawerRef.current) {
+            setMobileOpen(false);
+          }
+        }}
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-xs bg-paper p-0 text-ink shadow-xl backdrop:bg-ink/55 backdrop:backdrop-blur-xs open:flex open:flex-col"
+      >
+        <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
+          <Logo tone="dark" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 text-ink hover:bg-ink/5"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
-      </div>
-    </nav>
+        <nav aria-label="Mobile" className="flex flex-1 flex-col justify-between p-6">
+          <ul className="space-y-1 list-none m-0 p-0">
+            {PUBLIC_LINKS.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center justify-between rounded-lg px-4 py-3 text-base font-medium transition-colors ${
+                      isActive
+                        ? "bg-terracotta-soft text-terracotta-hover"
+                        : "text-ink hover:bg-paper-subtle"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+            {user && (
+              <>
+                <li>
+                  <NavLink
+                    to={dashboardPath}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between rounded-lg px-4 py-3 text-base font-medium transition-colors ${
+                        isActive
+                          ? "bg-terracotta-soft text-terracotta-hover"
+                          : "text-ink hover:bg-paper-subtle"
+                      }`
+                    }
+                  >
+                    Dashboard
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink
+                    to="/dashboard/profile"
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between rounded-lg px-4 py-3 text-base font-medium transition-colors ${
+                        isActive
+                          ? "bg-terracotta-soft text-terracotta-hover"
+                          : "text-ink hover:bg-paper-subtle"
+                      }`
+                    }
+                  >
+                    Profile
+                  </NavLink>
+                </li>
+              </>
+            )}
+          </ul>
+
+          <div className="border-t border-ink/10 pt-5 space-y-3">
+            {user ? (
+              <Button variant="outline" className="w-full" onClick={handleLogout}>
+                <LogOut size={15} aria-hidden="true" />
+                Log out
+              </Button>
+            ) : (
+              <>
+                <Button
+                  to="/login"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Log in
+                </Button>
+                <Button
+                  to="/register"
+                  variant="primary"
+                  className="w-full"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Get Started
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Button>
+              </>
+            )}
+          </div>
+        </nav>
+      </dialog>
+    </header>
   );
 };
 

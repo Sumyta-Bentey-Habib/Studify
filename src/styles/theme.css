@@ -136,20 +136,20 @@
 }
 
 @theme {
-  --color-paper: var(--palette-paper);
-  --color-paper-subtle: var(--palette-paper-subtle);
-  --color-ink: var(--palette-ink);
-  --color-ink-muted: var(--palette-ink-muted);
-  --color-ink-subtle: var(--palette-ink-subtle);
-  --color-terracotta: var(--palette-terracotta);
-  --color-terracotta-hover: var(--palette-terracotta-hover);
-  --color-terracotta-soft: var(--palette-terracotta-soft);
-  --color-sage: var(--palette-sage);
-  --color-sage-strong: var(--palette-sage-strong);
-  --color-sand: var(--palette-sand);
-  --color-sand-soft: var(--palette-sand-soft);
+  --color-paper: #F6F4EF;
+  --color-paper-subtle: #EFECE4;
+  --color-ink: #20221F;
+  --color-ink-muted: #52564F;
+  --color-ink-subtle: #6F746B;
+  --color-terracotta: #D85C45;
+  --color-terracotta-hover: #BF4A34;
+  --color-terracotta-soft: #F9E9E5;
+  --color-sage: #D9DFD2;
+  --color-sage-strong: #6A7D5E;
+  --color-sand: #E7CFA7;
+  --color-sand-soft: #F7EFE0;
 
-  --font-serif: var(--font-display);
-  --font-display: var(--font-display);
-  --font-sans: var(--font-sans);
+  --font-serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

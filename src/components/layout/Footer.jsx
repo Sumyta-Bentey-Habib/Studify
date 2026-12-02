@@ -1,80 +1,120 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import {
-  Twitter,
-  Instagram,
-  Linkedin,
-  Youtube,
-  Mail,
-  Phone,
-  MapPin,
-} from "lucide-react";
+import { Mail, Phone, MapPin } from "lucide-react";
 import Logo from "../common/Logo";
+import Container from "../common/Container";
+import { BRAND, getDashboardPathForRole } from "../../utils/utils";
+import { useAuth } from "../../contexts/authcontext/AuthContext";
 
 const Footer = () => {
+  const { user } = useAuth();
+  const dashboardPath = getDashboardPathForRole(user?.role);
+
   return (
-    <footer className="bg-slate-900 text-slate-300">
-      {/* Top gradient bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400" />
-
-      <div className="mx-auto max-w-7xl px-6 py-14">
-        <div className="flex flex-col gap-10 md:flex-row md:justify-between">
-
-          {/* Brand */}
-          <div className="flex-1 md:max-w-xs">
-            <div className="mb-4 p-2 bg-white rounded-xl inline-block shadow">
-              <Logo />
-            </div>
-            <p className="text-sm leading-relaxed text-slate-400">
-              Learn together. Grow together. Join a vibrant study community with live groups and collaborative courses.
+    <footer className="border-t border-paper/10 bg-ink text-paper">
+      <Container className="py-16">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          <div className="md:col-span-5 space-y-4">
+            <Logo tone="light" />
+            <p className="max-w-sm text-sm leading-relaxed text-paper/75">
+              {BRAND.tagline} A focused study environment connecting learners and mentors for live sessions, curated materials, and personal notes.
             </p>
-            <div className="mt-5 flex gap-4">
-              <Twitter size={18} className="cursor-pointer text-slate-400 hover:text-indigo-400 transition" />
-              <Instagram size={18} className="cursor-pointer text-slate-400 hover:text-indigo-400 transition" />
-              <Linkedin size={18} className="cursor-pointer text-slate-400 hover:text-indigo-400 transition" />
-              <Youtube size={18} className="cursor-pointer text-slate-400 hover:text-indigo-400 transition" />
-            </div>
           </div>
 
-          {/* Contact */}
-          <div className="flex-1 md:max-w-xs">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-200">
-              Contact Us
-            </h3>
-            <ul className="space-y-3 text-sm text-slate-400">
-              <li className="flex items-center gap-2 hover:text-indigo-400 transition">
-                <Mail size={16} /> support@studify.com
-              </li>
-              <li className="flex items-center gap-2 hover:text-indigo-400 transition">
-                <Phone size={16} /> +8801700000000
-              </li>
-              <li className="flex items-center gap-2 hover:text-indigo-400 transition">
-                <MapPin size={16} /> 24 Knowledge Road, Khulna, Bangladesh
-              </li>
-            </ul>
-          </div>
-
-          {/* Explore */}
-          <div className="flex-1 md:max-w-xs">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-200">
+          <div className="md:col-span-2">
+            <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-sand">
               Explore
             </h3>
-            <ul className="flex flex-col gap-2 text-sm text-slate-400">
-              <NavLink to="/" className="hover:text-indigo-400 transition">Home</NavLink>
-              <NavLink to="/about" className="hover:text-indigo-400 transition">About Us</NavLink>
-              <NavLink to="/contact" className="hover:text-indigo-400 transition">Contact Us</NavLink>
+            <ul className="space-y-2.5 text-sm text-paper/75 list-none m-0 p-0">
+              <li>
+                <NavLink to="/" className="hover:text-white transition-colors">
+                  Home
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/about" className="hover:text-white transition-colors">
+                  About Us
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/contact" className="hover:text-white transition-colors">
+                  Contact Us
+                </NavLink>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-2">
+            <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-sand">
+              Account
+            </h3>
+            <ul className="space-y-2.5 text-sm text-paper/75 list-none m-0 p-0">
+              {user ? (
+                <>
+                  <li>
+                    <NavLink to={dashboardPath} className="hover:text-white transition-colors">
+                      Dashboard
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/dashboard/profile" className="hover:text-white transition-colors">
+                      Profile
+                    </NavLink>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <NavLink to="/login" className="hover:text-white transition-colors">
+                      Log in
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/register" className="hover:text-white transition-colors">
+                      Create account
+                    </NavLink>
+                  </li>
+                </>
+              )}
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-sand">
+              Contact
+            </h3>
+            <ul className="space-y-3 text-sm text-paper/75 list-none m-0 p-0">
+              <li className="flex items-start gap-2.5">
+                <Mail size={16} className="mt-0.5 shrink-0 text-terracotta" aria-hidden="true" />
+                <a
+                  href={`mailto:${BRAND.supportEmail}`}
+                  className="hover:text-white transition-colors break-all"
+                >
+                  {BRAND.supportEmail}
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Phone size={16} className="mt-0.5 shrink-0 text-terracotta" aria-hidden="true" />
+                <a
+                  href={`tel:${BRAND.supportPhone}`}
+                  className="hover:text-white transition-colors"
+                >
+                  {BRAND.supportPhone}
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <MapPin size={16} className="mt-0.5 shrink-0 text-terracotta" aria-hidden="true" />
+                <span>{BRAND.address}</span>
+              </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-6 md:flex-row">
-          <p className="text-sm text-slate-500">
-            © {new Date().getFullYear()} Studify. All rights reserved.
-          </p>
-          <p className="text-xs text-slate-600">Made with ❤️ for learners everywhere</p>
+        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-paper/10 pt-6 text-xs text-paper/60 sm:flex-row sm:items-center">
+          <p>© {new Date().getFullYear()} {BRAND.shortName}. All rights reserved.</p>
+          <p>Editorial learning workspace for students &amp; mentors.</p>
         </div>
-      </div>
+      </Container>
     </footer>
   );
 };

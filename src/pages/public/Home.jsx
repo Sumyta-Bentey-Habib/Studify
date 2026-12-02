@@ -1,23 +1,33 @@
 import React, { useEffect } from "react";
-import Carousel from "../../components/home/Carousel";
-import ImportentCourses from "../../components/home/ImportentCourses";
-import UserReviews from "../../components/home/UserReviews";
+import HeroSection from "../../components/home/HeroSection";
+import PlatformIntroSection from "../../components/home/PlatformIntroSection";
+import AboutSection from "../../components/home/AboutSection";
 import StudySessionsSection from "../../features/sessions/components/StudySessionsSection";
+import BenefitsSection from "../../components/home/BenefitsSection";
+import HowItWorksSection from "../../components/home/HowItWorksSection";
+import FeaturedMaterialsSection from "../../components/home/FeaturedMaterialsSection";
+import UserReviews from "../../components/home/UserReviews";
 import FAQ from "../../components/home/FAQ";
+import FinalCTASection from "../../components/home/FinalCTASection";
 
 const Home = () => {
   useEffect(() => {
-    document.title = "Studify";
+    document.title = "Studify — Collaborative Learning Platform";
   }, []);
 
   return (
-    <div>
-      <Carousel />
+    <>
+      <HeroSection />
+      <PlatformIntroSection />
+      <AboutSection />
       <StudySessionsSection limit={3} />
-      <ImportentCourses />
-      <FAQ />
+      <BenefitsSection />
+      <HowItWorksSection />
+      <FeaturedMaterialsSection limit={3} />
       <UserReviews />
-    </div>
+      <FAQ />
+      <FinalCTASection />
+    </>
   );
 };
 

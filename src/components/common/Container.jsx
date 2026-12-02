@@ -1,11 +1,11 @@
-import React from 'react';
+import React from "react";
 
-const Container = ({children}) => {
-    return (
-        <div className="max-w-[2520px] mx-auto xl:px-20 md:px-10 sm:px-2 px-4">
-            {children}
-        </div>
-    );
+const Container = ({ children, className = "" }) => {
+  return (
+    <div className={`mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 ${className}`}>
+      {children}
+    </div>
+  );
 };
 
 export default Container;

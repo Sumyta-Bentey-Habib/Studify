@@ -17,6 +17,7 @@
   }
 
   body {
+    background-color: var(--surface-page);
     color: var(--text-primary);
     line-height: var(--leading-normal);
     text-align: start;
