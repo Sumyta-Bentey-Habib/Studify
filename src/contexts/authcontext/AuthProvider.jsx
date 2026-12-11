@@ -17,11 +17,17 @@ const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const skipNextAutoProvisionRef = useRef(false);
+  const syncPromiseRef = useRef({ key: null, promise: null });
 
   const syncUserFromBackend = useCallback(async (firebaseUser, allowAutoCreate = true) => {
     if (!firebaseUser) {
       setUser(null);
       return null;
+    }
+
+    const syncKey = `${firebaseUser.uid}:${allowAutoCreate}`;
+    if (syncPromiseRef.current.key === syncKey && syncPromiseRef.current.promise) {
+      return syncPromiseRef.current.promise;
     }
 
     const buildUserState = (dbUser = {}) => ({
@@ -33,33 +39,44 @@ const AuthProvider = ({ children }) => {
       role: normalizeRole(dbUser?.role),
     });
 
-    try {
-      const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
-      const nextUser = buildUserState(res.data);
+    const commitUser = (nextUser) => {
+      // Ignore stale sync responses if auth state changed (e.g. user logged out)
+      if (auth.currentUser?.uid !== firebaseUser.uid) {
+        return null;
+      }
       setUser(nextUser);
       return nextUser;
-    } catch (error) {
-      if (error.response?.status === 404 && allowAutoCreate) {
-        try {
-          await apiClient.post("/users", {
-            name: firebaseUser.displayName || "N/A",
-            email: firebaseUser.email,
-            photoURL: firebaseUser.photoURL || undefined,
-          });
-          const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
-          const nextUser = buildUserState(res.data);
-          setUser(nextUser);
-          return nextUser;
-        } catch {
-          const fallbackUser = buildUserState();
-          setUser(fallbackUser);
-          return fallbackUser;
+    };
+
+    const runSync = async () => {
+      try {
+        const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
+        return commitUser(buildUserState(res.data));
+      } catch (error) {
+        if (error.response?.status === 404 && allowAutoCreate) {
+          try {
+            await apiClient.post("/users", {
+              name: firebaseUser.displayName || "N/A",
+              email: firebaseUser.email,
+              photoURL: firebaseUser.photoURL || undefined,
+            });
+            const res = await apiClient.get(`/users/${encodeURIComponent(firebaseUser.email)}`);
+            return commitUser(buildUserState(res.data));
+          } catch {
+            return commitUser(buildUserState());
+          }
+        }
+        return commitUser(buildUserState());
+      } finally {
+        if (syncPromiseRef.current.key === syncKey) {
+          syncPromiseRef.current = { key: null, promise: null };
         }
       }
-      const fallbackUser = buildUserState();
-      setUser(fallbackUser);
-      return fallbackUser;
-    }
+    };
+
+    const promise = runSync();
+    syncPromiseRef.current = { key: syncKey, promise };
+    return promise;
   }, []);
 
   const createUser = async (email, password) => {
@@ -72,12 +89,17 @@ const AuthProvider = ({ children }) => {
     }
   };
 
-  const signInUser = (email, password) =>
-    signInWithEmailAndPassword(auth, email, password);
+  const signInUser = async (email, password) => {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    await syncUserFromBackend(credential.user, true);
+    return credential;
+  };
 
-  const googleLogin = () => {
+  const googleLogin = async () => {
     const provider = new GoogleAuthProvider();
-    return signInWithPopup(auth, provider);
+    const credential = await signInWithPopup(auth, provider);
+    await syncUserFromBackend(credential.user, true);
+    return credential;
   };
 
   const refreshUser = useCallback(async () => {
@@ -91,6 +113,7 @@ const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     skipNextAutoProvisionRef.current = false;
+    syncPromiseRef.current = { key: null, promise: null };
     await signOut(auth);
     setUser(null);
   };

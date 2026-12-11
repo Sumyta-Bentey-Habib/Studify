@@ -1,36 +1,42 @@
 import React, { useState, useContext } from "react";
 import { AuthContext } from "../../../contexts/authcontext/AuthContext";
 import { FcGoogle } from "react-icons/fc";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import PropTypes from "prop-types";
+import { getPostAuthRedirectPath } from "../../../utils/utils";
 
-const SocialLogin = ({ action = "login" }) => {
+const SocialLogin = ({ action = "login", onAuthStart, onAuthError }) => {
   const [loading, setLoading] = useState(false);
   const { googleLogin } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
+    onAuthStart?.();
     setLoading(true);
-    googleLogin()
-      .then((result) => {
-        Swal.fire({
-          icon: "success",
-          title: `${action === "login" ? "Login" : "Registration"} Successful`,
-          text: `Welcome, ${result.user.displayName || "User"}!`,
-          timer: 1500,
-          showConfirmButton: false,
-        });
-        navigate("/");
-      })
-      .catch((error) => {
-        Swal.fire({
-          icon: "error",
-          title: `${action === "login" ? "Login" : "Registration"} Failed`,
-          text: error.message,
-        });
-      })
-      .finally(() => setLoading(false));
+    try {
+      const result = await googleLogin();
+      Swal.fire({
+        icon: "success",
+        title: `${action === "login" ? "Login" : "Registration"} Successful`,
+        text: `Welcome, ${result.user.displayName || "User"}!`,
+        timer: 1500,
+        showConfirmButton: false,
+      });
+      navigate(getPostAuthRedirectPath(location.state?.from), {
+        replace: true,
+      });
+    } catch (error) {
+      onAuthError?.();
+      Swal.fire({
+        icon: "error",
+        title: `${action === "login" ? "Login" : "Registration"} Failed`,
+        text: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -60,6 +66,8 @@ const SocialLogin = ({ action = "login" }) => {
 
 SocialLogin.propTypes = {
   action: PropTypes.oneOf(["login", "register"]),
+  onAuthStart: PropTypes.func,
+  onAuthError: PropTypes.func,
 };
 
 export default SocialLogin;

@@ -63,6 +63,72 @@ export function getDashboardPathForRole(role) {
   return ROLE_DASHBOARD_PATHS[normalized] || ROLE_DASHBOARD_PATHS.student;
 }
 
+const AUTH_ROUTE_PATHS = new Set(["/login", "/register"]);
+
+/**
+ * Resolves the post-authentication destination: honors a protected route saved
+ * in router state when present, otherwise routes to the role dashboard.
+ */
+export function getPostAuthRedirectPath(fromLocation, role) {
+  const pathname = fromLocation?.pathname;
+  if (pathname && !AUTH_ROUTE_PATHS.has(pathname) && pathname !== "/") {
+    return `${pathname}${fromLocation.search || ""}${fromLocation.hash || ""}`;
+  }
+  return role ? getDashboardPathForRole(role) : "/dashboard";
+}
+
+/**
+ * Navigates to the public home page before signing out so protected route
+ * wrappers unmount without redirecting through /login.
+ */
+export async function logoutAndRedirect(logout, navigate) {
+  navigate("/", { replace: true });
+  try {
+    await logout();
+  } catch (err) {
+    console.error("Logout failed:", err);
+  }
+}
+
+/**
+ * Resolves a human-readable applicant name (and optional secondary email) for
+ * an upgrade request without exposing raw database IDs in the UI.
+ */
+export function resolveApplicantInfo(request, users = []) {
+  if (!request) {
+    return { name: "Unknown Applicant", email: "" };
+  }
+
+  const reqEmail = (request.userEmail || request.email || "").trim();
+  const reqEmailLower = reqEmail.toLowerCase();
+  const reqUserId = request.userId;
+
+  const matchedUser = Array.isArray(users)
+    ? users.find(
+        (u) =>
+          (reqUserId &&
+            (u._id === reqUserId || u.uid === reqUserId || u.id === reqUserId)) ||
+          (reqEmailLower && u.email?.toLowerCase() === reqEmailLower)
+      )
+    : null;
+
+  const rawName =
+    matchedUser?.name ||
+    matchedUser?.displayName ||
+    request.userName ||
+    request.name ||
+    request.applicantName ||
+    "";
+  const cleanName =
+    rawName && rawName.trim().toUpperCase() !== "N/A" ? rawName.trim() : "";
+  const email = (matchedUser?.email || reqEmail).trim();
+
+  return {
+    name: cleanName || email || "Unknown Applicant",
+    email: cleanName && email && email !== cleanName ? email : "",
+  };
+}
+
 export const DEFAULT_API_BASE_URL = "https://studify-server-site.vercel.app";
 
 export async function uploadImageToImgBB(imageFile) {

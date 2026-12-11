@@ -8,10 +8,12 @@ import Button from "../../../../components/common/Button";
 import LoadingState from "../../../../components/common/LoadingState";
 import EmptyState from "../../../../components/common/EmptyState";
 import ErrorState from "../../../../components/common/ErrorState";
+import { resolveApplicantInfo } from "../../../../utils/utils";
 
 const AdminUpgradeRequests = () => {
   const axios = useAxios();
   const [requests, setRequests] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState("");
@@ -23,8 +25,21 @@ const AdminUpgradeRequests = () => {
     setError(null);
     setActionError("");
     try {
-      const res = await axios.get("/admin/upgrade-requests");
-      setRequests(Array.isArray(res.data) ? res.data : []);
+      const [requestsRes, usersRes] = await Promise.allSettled([
+        axios.get("/admin/upgrade-requests"),
+        axios.get("/users"),
+      ]);
+
+      if (requestsRes.status === "rejected") {
+        throw requestsRes.reason;
+      }
+
+      setRequests(Array.isArray(requestsRes.value.data) ? requestsRes.value.data : []);
+      setUsers(
+        usersRes.status === "fulfilled" && Array.isArray(usersRes.value.data)
+          ? usersRes.value.data
+          : []
+      );
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Error fetching requests");
     } finally {
@@ -133,61 +148,70 @@ const AdminUpgradeRequests = () => {
         />
       ) : (
         <div className="space-y-4">
-          {filteredRequests.map(({ _id, userId, userEmail, message, status, createdAt }) => (
-            <Card key={_id} className="p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-                    Applicant
-                  </p>
-                  <p className="mt-1 break-all font-mono text-xs text-ink">
-                    {userEmail || userId}
-                  </p>
+          {filteredRequests.map((request) => {
+            const { _id, message, status, createdAt } = request;
+            const applicant = resolveApplicantInfo(request, users);
+            return (
+              <Card key={_id} className="p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                      Applicant
+                    </p>
+                    <p className="mt-1 text-base font-semibold text-ink">
+                      {applicant.name}
+                    </p>
+                    {applicant.email && (
+                      <p className="mt-0.5 break-all text-xs text-ink-muted">
+                        {applicant.email}
+                      </p>
+                    )}
+                  </div>
+                  <Badge tone={getBadgeTone(status)}>
+                    <span className="capitalize">{status}</span>
+                  </Badge>
                 </div>
-                <Badge tone={getBadgeTone(status)}>
-                  <span className="capitalize">{status}</span>
-                </Badge>
-              </div>
 
-              <div className="mt-4 space-y-2">
-                <p className="text-sm leading-relaxed text-ink">
-                  <span className="font-semibold">Message: </span>
-                  {message || "(No message provided)"}
-                </p>
-                {createdAt && (
-                  <p className="text-xs text-ink-subtle">
-                    Requested: {new Date(createdAt).toLocaleString()}
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm leading-relaxed text-ink">
+                    <span className="font-semibold">Message: </span>
+                    {message || "(No message provided)"}
                   </p>
+                  {createdAt && (
+                    <p className="text-xs text-ink-subtle">
+                      Requested: {new Date(createdAt).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+
+                {status === "pending" && (
+                  <div className="mt-5 flex flex-wrap gap-3 pt-2">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={processingId === _id}
+                      onClick={() => approveRequest(_id)}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      {processingId === _id ? "Processing..." : "Approve"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={processingId === _id}
+                      onClick={() => rejectRequest(_id)}
+                      className="border-red-200 text-red-700 hover:border-red-400 hover:bg-red-50"
+                    >
+                      <X size={14} aria-hidden="true" />
+                      {processingId === _id ? "Processing..." : "Reject"}
+                    </Button>
+                  </div>
                 )}
-              </div>
-
-              {status === "pending" && (
-                <div className="mt-5 flex flex-wrap gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    disabled={processingId === _id}
-                    onClick={() => approveRequest(_id)}
-                  >
-                    <Check size={14} aria-hidden="true" />
-                    {processingId === _id ? "Processing..." : "Approve"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={processingId === _id}
-                    onClick={() => rejectRequest(_id)}
-                    className="border-red-200 text-red-700 hover:border-red-400 hover:bg-red-50"
-                  >
-                    <X size={14} aria-hidden="true" />
-                    {processingId === _id ? "Processing..." : "Reject"}
-                  </Button>
-                </div>
-              )}
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

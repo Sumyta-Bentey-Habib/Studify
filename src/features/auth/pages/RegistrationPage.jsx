@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from "react";
+import React, { useState, useContext, useEffect, useRef } from "react";
 import Swal from "sweetalert2";
 import Lottie from "lottie-react";
 import registrationAnimation from "../../../assets/lottie/registration.json";
@@ -7,12 +7,9 @@ import { useNavigate, NavLink } from "react-router-dom";
 import { updateProfile } from "firebase/auth";
 import SocialLogin from "../components/SocialLogin";
 import useAxios from "../../../hooks/useAxios";
+import { getDashboardPathForRole } from "../../../utils/utils";
 
 const RegistrationPage = () => {
-  useEffect(() => {
-    document.title = "Registration Page";
-  }, []);
-
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -20,8 +17,19 @@ const RegistrationPage = () => {
     password: "",
   });
 
-  const { createUser, refreshUser } = useContext(AuthContext);
+  const { user, createUser, refreshUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const isAuthInProgressRef = useRef(false);
+
+  useEffect(() => {
+    document.title = "Registration Page";
+  }, []);
+
+  useEffect(() => {
+    if (user && !isAuthInProgressRef.current) {
+      navigate(getDashboardPathForRole(user.role), { replace: true });
+    }
+  }, [user, navigate]);
 
   const axiosSecure = useAxios(); 
   const handleChange = (e) => {
@@ -61,6 +69,7 @@ const RegistrationPage = () => {
       return;
     }
 
+    isAuthInProgressRef.current = true;
     try {
       // ✅ CREATE USER IN FIREBASE
       const result = await createUser(email, password);
@@ -78,7 +87,7 @@ const RegistrationPage = () => {
         photoURL,
       });
 
-      await refreshUser();
+      const registeredUser = await refreshUser();
 
       Swal.fire(
         "Success",
@@ -93,8 +102,9 @@ const RegistrationPage = () => {
         password: "",
       });
 
-      navigate("/");
+      navigate(getDashboardPathForRole(registeredUser?.role), { replace: true });
     } catch (error) {
+      isAuthInProgressRef.current = false;
       console.error("Registration error:", error);
       Swal.fire(
         "Registration Failed",
@@ -193,7 +203,15 @@ const RegistrationPage = () => {
           </button>
         </form>
 
-        <SocialLogin action="register" />
+        <SocialLogin
+          action="register"
+          onAuthStart={() => {
+            isAuthInProgressRef.current = true;
+          }}
+          onAuthError={() => {
+            isAuthInProgressRef.current = false;
+          }}
+        />
 
         <p className="text-sm text-center text-black">
           Already have an account?

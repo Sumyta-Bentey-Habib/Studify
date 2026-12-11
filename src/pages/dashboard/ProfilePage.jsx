@@ -7,7 +7,11 @@ import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import { getRoleMeta } from "../../utils/dashboardNavigation";
-import { getDashboardPathForRole, normalizeRole } from "../../utils/utils";
+import {
+  getDashboardPathForRole,
+  logoutAndRedirect,
+  normalizeRole,
+} from "../../utils/utils";
 
 const ProfilePage = () => {
   const { user, logout } = useAuth();
@@ -27,12 +31,7 @@ const ProfilePage = () => {
     : user?.email?.[0]?.toUpperCase() || "U";
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/");
-    } catch (err) {
-      console.error("Logout failed:", err);
-    }
+    await logoutAndRedirect(logout, navigate);
   };
 
   return (

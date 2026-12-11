@@ -19,6 +19,7 @@ import Button from "../../../../components/common/Button";
 import LoadingState from "../../../../components/common/LoadingState";
 import EmptyState from "../../../../components/common/EmptyState";
 import { getRoleNavItems } from "../../../../utils/dashboardNavigation";
+import { resolveApplicantInfo } from "../../../../utils/utils";
 
 const Admin = () => {
   const { user } = useAuth();
@@ -159,22 +160,25 @@ const Admin = () => {
                 />
               ) : (
                 <ul className="divide-y divide-ink/10 list-none m-0 p-0">
-                  {pendingRequests.slice(0, 4).map((req) => (
-                    <li
-                      key={req._id}
-                      className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-mono text-xs text-ink-muted">
-                          {req.userEmail || req.userId}
-                        </p>
-                        <p className="mt-1 line-clamp-1 text-sm text-ink">
-                          {req.message || "(No message)"}
-                        </p>
-                      </div>
-                      <Badge tone="sand">Pending</Badge>
-                    </li>
-                  ))}
+                  {pendingRequests.slice(0, 4).map((req) => {
+                    const applicant = resolveApplicantInfo(req, overview.users);
+                    return (
+                      <li
+                        key={req._id}
+                        className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-ink">
+                            {applicant.name}
+                          </p>
+                          <p className="mt-1 line-clamp-1 text-xs text-ink-muted">
+                            {req.message || "(No message)"}
+                          </p>
+                        </div>
+                        <Badge tone="sand">Pending</Badge>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </Card>
