@@ -32,6 +32,11 @@ const Footer = () => {
                 </NavLink>
               </li>
               <li>
+                <NavLink to="/study-materials" className="hover:text-white transition-colors">
+                  Study Materials
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to="/about" className="hover:text-white transition-colors">
                   About Us
                 </NavLink>

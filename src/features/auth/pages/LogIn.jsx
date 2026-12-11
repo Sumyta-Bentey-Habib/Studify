@@ -1,21 +1,29 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import Lottie from "lottie-react";
 import loginAnimation from "../../../assets/lottie/login.json";
 import { useNavigate, useLocation, NavLink } from "react-router-dom";
 import Swal from "sweetalert2";
 import { AuthContext } from "../../../contexts/authcontext/AuthContext";
 import SocialLogin from "../components/SocialLogin";
-import { useEffect } from "react";
+import { getPostAuthRedirectPath } from "../../../utils/utils";
 
 const LogIn = () => {
-  useEffect(()=>{
-    document.title="LogIn";
-  },[]);
-
-  const { signInUser } = useContext(AuthContext);
+  const { user, signInUser } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || "/";
+  const isAuthInProgressRef = useRef(false);
+
+  useEffect(() => {
+    document.title = "LogIn";
+  }, []);
+
+  useEffect(() => {
+    if (user && !isAuthInProgressRef.current) {
+      navigate(getPostAuthRedirectPath(location.state?.from, user.role), {
+        replace: true,
+      });
+    }
+  }, [user, location.state, navigate]);
 
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
@@ -33,6 +41,7 @@ const LogIn = () => {
       return;
     }
 
+    isAuthInProgressRef.current = true;
     setLoading(true);
     try {
       await signInUser(email, password);
@@ -45,8 +54,11 @@ const LogIn = () => {
         showConfirmButton: false,
       });
 
-      navigate(redirectTo, { replace: true });
+      navigate(getPostAuthRedirectPath(location.state?.from), {
+        replace: true,
+      });
     } catch (error) {
+      isAuthInProgressRef.current = false;
       Swal.fire({
         icon: "error",
         title: "Login Failed",
@@ -116,12 +128,21 @@ const LogIn = () => {
           </form>
 
           {/* social login */}
-          <SocialLogin action="login" />
+          <SocialLogin
+            action="login"
+            onAuthStart={() => {
+              isAuthInProgressRef.current = true;
+            }}
+            onAuthError={() => {
+              isAuthInProgressRef.current = false;
+            }}
+          />
 
           <p className="text-sm text-center text-gray-500">
             Don’t have an account?
             <NavLink
               to="/register"
+              state={location.state}
               className="ml-1 text-violet-600 hover:underline"
             >
               Sign up

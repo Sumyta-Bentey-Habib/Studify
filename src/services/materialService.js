@@ -5,6 +5,10 @@ export const materialService = {
     const res = await apiClient.get("/materials");
     return res.data;
   },
+  getById: async (id) => {
+    const res = await apiClient.get(`/materials/${encodeURIComponent(id)}`);
+    return res.data;
+  },
   create: async (payload) => {
     const res = await apiClient.post("/materials", payload);
     return res.data;

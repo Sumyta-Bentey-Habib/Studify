@@ -18,7 +18,7 @@ import {
   getRoleMeta,
   getRoleNavItems,
 } from "../utils/dashboardNavigation";
-import { normalizeRole } from "../utils/utils";
+import { logoutAndRedirect, normalizeRole } from "../utils/utils";
 
 const DashboardLayout = () => {
   const { user, logout } = useAuth();
@@ -62,8 +62,7 @@ const DashboardLayout = () => {
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
-    await logout();
-    navigate("/");
+    await logoutAndRedirect(logout, navigate);
   };
 
   const navLinkClass = ({ isActive }) =>

@@ -4,10 +4,11 @@ import { Menu, X, ArrowUpRight, LogOut } from "lucide-react";
 import Logo from "../common/Logo";
 import Button from "../common/Button";
 import { useAuth } from "../../contexts/authcontext/AuthContext";
-import { getDashboardPathForRole } from "../../utils/utils";
+import { getDashboardPathForRole, logoutAndRedirect } from "../../utils/utils";
 
 const PUBLIC_LINKS = [
   { to: "/", label: "Home", end: true },
+  { to: "/study-materials", label: "Study Materials" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
 ];
@@ -50,8 +51,7 @@ const NavBar = () => {
 
   const handleLogout = async () => {
     setMobileOpen(false);
-    await logout();
-    navigate("/");
+    await logoutAndRedirect(logout, navigate);
   };
 
   const navLinkClass = ({ isActive }) => {
