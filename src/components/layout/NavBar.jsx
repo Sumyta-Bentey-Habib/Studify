@@ -8,6 +8,7 @@ import { getDashboardPathForRole, logoutAndRedirect } from "../../utils/utils";
 
 const PUBLIC_LINKS = [
   { to: "/", label: "Home", end: true },
+  { to: "/study-materials", label: "Study Materials" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
 ];

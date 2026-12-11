@@ -3,11 +3,11 @@ import Swal from "sweetalert2";
 import Lottie from "lottie-react";
 import registrationAnimation from "../../../assets/lottie/registration.json";
 import { AuthContext } from "../../../contexts/authcontext/AuthContext";
-import { useNavigate, NavLink } from "react-router-dom";
+import { useLocation, useNavigate, NavLink } from "react-router-dom";
 import { updateProfile } from "firebase/auth";
 import SocialLogin from "../components/SocialLogin";
 import useAxios from "../../../hooks/useAxios";
-import { getDashboardPathForRole } from "../../../utils/utils";
+import { getPostAuthRedirectPath } from "../../../utils/utils";
 
 const RegistrationPage = () => {
   const [formData, setFormData] = useState({
@@ -19,6 +19,7 @@ const RegistrationPage = () => {
 
   const { user, createUser, refreshUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthInProgressRef = useRef(false);
 
   useEffect(() => {
@@ -27,9 +28,11 @@ const RegistrationPage = () => {
 
   useEffect(() => {
     if (user && !isAuthInProgressRef.current) {
-      navigate(getDashboardPathForRole(user.role), { replace: true });
+      navigate(getPostAuthRedirectPath(location.state?.from, user.role), {
+        replace: true,
+      });
     }
-  }, [user, navigate]);
+  }, [user, location.state, navigate]);
 
   const axiosSecure = useAxios(); 
   const handleChange = (e) => {
@@ -102,7 +105,10 @@ const RegistrationPage = () => {
         password: "",
       });
 
-      navigate(getDashboardPathForRole(registeredUser?.role), { replace: true });
+      navigate(
+        getPostAuthRedirectPath(location.state?.from, registeredUser?.role),
+        { replace: true }
+      );
     } catch (error) {
       isAuthInProgressRef.current = false;
       console.error("Registration error:", error);
@@ -215,7 +221,11 @@ const RegistrationPage = () => {
 
         <p className="text-sm text-center text-black">
           Already have an account?
-          <NavLink to="/login" className="ml-1 text-violet-600 hover:underline">
+          <NavLink
+            to="/login"
+            state={location.state}
+            className="ml-1 text-violet-600 hover:underline"
+          >
             Login
           </NavLink>
           <br />

@@ -8,6 +8,8 @@ import Home from "../pages/public/Home";
 import About from "../pages/public/About";
 import ContactUs from "../pages/public/ContactUs";
 import ErrorPage from "../pages/public/ErrorPage";
+import StudyMaterialsPage from "../features/study-materials/pages/StudyMaterialsPage";
+import MaterialDetailsPage from "../features/study-materials/pages/MaterialDetailsPage";
 
 // Auth pages
 import LogIn from "../features/auth/pages/LogIn";
@@ -52,6 +54,18 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: <Home />,
+      },
+      {
+        path: "study-materials",
+        element: <StudyMaterialsPage />,
+      },
+      {
+        path: "study-materials/:id",
+        element: (
+          <PrivateRoute>
+            <MaterialDetailsPage />
+          </PrivateRoute>
+        ),
       },
       {
         path: "about",

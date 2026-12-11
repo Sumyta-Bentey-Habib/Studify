@@ -142,6 +142,7 @@ const LogIn = () => {
             Don’t have an account?
             <NavLink
               to="/register"
+              state={location.state}
               className="ml-1 text-violet-600 hover:underline"
             >
               Sign up

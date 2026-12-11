@@ -129,6 +129,24 @@ export function resolveApplicantInfo(request, users = []) {
   };
 }
 
+/**
+ * Validates that a URL uses an explicit HTTP(S) protocol before rendering links.
+ */
+export function sanitizeResourceUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
 export const DEFAULT_API_BASE_URL = "https://studify-server-site.vercel.app";
 
 export async function uploadImageToImgBB(imageFile) {
