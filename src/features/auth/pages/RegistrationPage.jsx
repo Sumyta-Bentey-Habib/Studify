@@ -7,15 +7,28 @@ import { useLocation, useNavigate, NavLink } from "react-router-dom";
 import { updateProfile } from "firebase/auth";
 import SocialLogin from "../components/SocialLogin";
 import useAxios from "../../../hooks/useAxios";
+import { useImageUpload } from "../../../hooks/useImageUpload";
+import ImageAttachmentField from "../../../components/common/ImageAttachmentField";
 import { getPostAuthRedirectPath } from "../../../utils/utils";
 
 const RegistrationPage = () => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    photoURL: "",
     password: "",
   });
+  const [submitting, setSubmitting] = useState(false);
+
+  const {
+    fileInputRef,
+    selectedImage,
+    previewImage,
+    imageUrl,
+    uploading,
+    selectImage,
+    uploadSelectedImage,
+    resetImage,
+  } = useImageUpload();
 
   const { user, createUser, refreshUser } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -34,12 +47,37 @@ const RegistrationPage = () => {
     }
   }, [user, location.state, navigate]);
 
-  const axiosSecure = useAxios(); 
+  const axiosSecure = useAxios();
   const handleChange = (e) => {
     setFormData((prev) => ({
       ...prev,
       [e.target.name]: e.target.value,
     }));
+  };
+
+  const handleUploadImage = async () => {
+    if (!selectedImage) {
+      Swal.fire("Error", "Please select a profile image first.", "error");
+      return;
+    }
+
+    try {
+      await uploadSelectedImage();
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: "Profile image uploaded",
+        showConfirmButton: false,
+        timer: 1800,
+      });
+    } catch (error) {
+      Swal.fire(
+        "Upload Failed",
+        error.message || "Could not upload profile image.",
+        "error"
+      );
+    }
   };
 
   const validatePassword = (password) => {
@@ -51,14 +89,16 @@ const RegistrationPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { name, email, photoURL, password } = formData;
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const { password } = formData;
 
-    if (!name || !email || !photoURL || !password) {
-      Swal.fire("Error", "Please fill out all fields.", "error");
+    if (!trimmedName || !trimmedEmail || !password || (!imageUrl && !selectedImage)) {
+      Swal.fire("Error", "Please fill out all fields and select a profile image.", "error");
       return;
     }
 
-    if (name.trim().toUpperCase() === "N/A" || name.trim().length === 0) {
+    if (trimmedName.toUpperCase() === "N/A") {
       Swal.fire("Error", "Please enter a valid name.", "error");
       return;
     }
@@ -73,37 +113,41 @@ const RegistrationPage = () => {
     }
 
     isAuthInProgressRef.current = true;
+    setSubmitting(true);
     try {
-      // ✅ CREATE USER IN FIREBASE
-      const result = await createUser(email, password);
+      // Upload profile image before creating the Firebase account so upload failures don't leave partial signups
+      const finalPhotoURL = imageUrl || (await uploadSelectedImage());
 
-      // ✅ UPDATE PROFILE
+      // CREATE USER IN FIREBASE
+      const result = await createUser(trimmedEmail, password);
+
+      // UPDATE PROFILE
       await updateProfile(result.user, {
-        displayName: name,
-        photoURL: photoURL,
+        displayName: trimmedName,
+        photoURL: finalPhotoURL,
       });
 
-      // ✅ POST TO BACKEND — USE SECURE AXIOS WITH JWT HEADER
+      //  POST TO BACKEND — USE SECURE AXIOS WITH JWT HEADER
       await axiosSecure.post("/users", {
-        name,
-        email,
-        photoURL,
+        name: trimmedName,
+        email: trimmedEmail,
+        photoURL: finalPhotoURL,
       });
 
       const registeredUser = await refreshUser();
 
       Swal.fire(
         "Success",
-        `Registration completed! Welcome, ${name}!`,
+        `Registration completed! Welcome, ${trimmedName}!`,
         "success"
       );
 
       setFormData({
         name: "",
         email: "",
-        photoURL: "",
         password: "",
       });
+      resetImage();
 
       navigate(
         getPostAuthRedirectPath(location.state?.from, registeredUser?.role),
@@ -117,6 +161,8 @@ const RegistrationPage = () => {
         error.message || "Error occurred",
         "error"
       );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -166,21 +212,21 @@ const RegistrationPage = () => {
             />
           </div>
 
-          <div>
-            <label htmlFor="photoURL" className="block text-sm text-black">
-              Profile Picture URL
-            </label>
-            <input
-              type="text"
-              name="photoURL"
-              id="photoURL"
-              placeholder="Photo URL"
-              value={formData.photoURL}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-violet-400"
-              required
-            />
-          </div>
+          <ImageAttachmentField
+            id="signup-profile-image"
+            label="Profile Picture"
+            required
+            fileInputRef={fileInputRef}
+            selectedImage={selectedImage}
+            previewImage={previewImage}
+            imageUrl={imageUrl}
+            uploading={uploading}
+            disabled={submitting}
+            previewAlt="Selected profile picture preview"
+            helperText="Select an image to auto-upload when registering, or click Upload Image first."
+            onSelectFile={selectImage}
+            onUploadClick={handleUploadImage}
+          />
 
           <div>
             <label htmlFor="password" className="block text-sm text-black">
@@ -203,9 +249,14 @@ const RegistrationPage = () => {
 
           <button
             type="submit"
-            className="w-full py-2 font-semibold text-white rounded-lg bg-violet-500 hover:bg-violet-600"
+            disabled={uploading || submitting}
+            className="w-full py-2 font-semibold text-white rounded-lg bg-violet-500 hover:bg-violet-600 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Register
+            {uploading
+              ? "Uploading Image..."
+              : submitting
+                ? "Creating Account..."
+                : "Register"}
           </button>
         </form>
 
